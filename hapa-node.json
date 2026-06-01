@@ -33,8 +33,8 @@
   "coordination": {
     "kanban": {
       "project_id": "hapa-quest-keeper",
-      "app_root": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban",
-      "event_log": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/data/hapa-quest-keeper/events.ndjson",
+      "app_root": "hapa-local://codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban",
+      "event_log": "hapa-local://codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/data/hapa-quest-keeper/events.ndjson",
       "state_endpoint": "GET http://127.0.0.1:5181/v1/projects/hapa-quest-keeper/state"
     }
   },

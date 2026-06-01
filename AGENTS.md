@@ -23,7 +23,7 @@ npm run desktop
 Canonical Kanban root:
 
 ```text
-/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban
+hapa-local://codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban
 ```
 
 ## Registered Board Keeper Skill
@@ -33,7 +33,7 @@ Use `$hapa-board-keeper` whenever a human or agent asks to refresh board states,
 Canonical runner:
 
 ```bash
-/Users/calderwong/.codex/skills/hapa-board-keeper/scripts/refresh_hapa_boards.sh
+hapa-local://home/.codex/skills/hapa-board-keeper/scripts/refresh_hapa_boards.sh
 ```
 
 The skill may run `npm run refresh:boards`, append Kanban events, and regenerate audit artifacts. It must preserve existing event history and avoid mutating app source files unless the user asks for implementation work.

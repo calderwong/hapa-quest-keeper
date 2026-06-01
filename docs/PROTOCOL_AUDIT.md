@@ -16,9 +16,9 @@ Quest Keeper is a local-first Hapa app/node that consolidates app-specific Overw
 ## Source Truth
 
 1. Live Hapa app/node directories and manifests.
-2. `/Users/calderwong/Desktop/hapa/docs/NODE_MAP.md`.
-3. The reusable Overwatch Kanban app at `/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban`.
-4. Quest Keeper audit reports under `/Users/calderwong/Desktop/hapa-quest-keeper/artifacts/audit/`.
+2. `hapa-local://desktop/hapa/docs/NODE_MAP.md`.
+3. The reusable Overwatch Kanban app at `hapa-local://codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban`.
+4. Quest Keeper audit reports under `hapa-local://desktop/hapa-quest-keeper/artifacts/audit/`.
 
 ## Board Coverage Rule
 

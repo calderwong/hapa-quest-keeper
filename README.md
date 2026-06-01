@@ -57,7 +57,7 @@ The token is stored in `.node_token` unless `HAPA_QUEST_KEEPER_TOKEN` is set.
 Every Hapa app/node should have a project in:
 
 ```text
-/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban
+hapa-local://codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban
 ```
 
 Quest Keeper audits for project config, event log, source-truth hierarchy, seeded tasks, and cross-links back to the app and to the consolidated overview.
@@ -69,5 +69,5 @@ Quest Keeper audits for project config, event log, source-truth hierarchy, seede
 The reusable Codex skill for this operation is `$hapa-board-keeper` at:
 
 ```text
-/Users/calderwong/.codex/skills/hapa-board-keeper
+hapa-local://home/.codex/skills/hapa-board-keeper
 ```
