@@ -10,8 +10,9 @@ export const SERVICE_NAME = 'hapa-quest-keeper';
 export const DISPLAY_NAME = 'Hapa Quest Keeper';
 export const API_VERSION = '0.1.0';
 export const DEFAULT_PORT = 8768;
-export const DEFAULT_KANBAN_ROOT = '/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban';
-export const DEFAULT_NODE_MAP = '/Users/calderwong/Desktop/hapa/docs/NODE_MAP.md';
+export const DEFAULT_SYSTEM_ROOT = process.env.HAPA_SYSTEM_ROOT || path.join(process.env.HOME || '', 'Documents', 'Hapa', 'hapa-system');
+export const DEFAULT_KANBAN_ROOT = path.join(DEFAULT_SYSTEM_ROOT, 'control-plane', 'hapa-overwatch-kanban');
+export const DEFAULT_NODE_MAP = path.join(DEFAULT_SYSTEM_ROOT, 'hapa', 'docs', 'NODE_MAP.md');
 
 export function getRepoRoot() {
   return path.resolve(__dirname, '..');

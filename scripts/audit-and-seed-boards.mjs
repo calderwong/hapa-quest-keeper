@@ -1,8 +1,10 @@
 #!/usr/bin/env node
+import path from 'node:path';
 import { loadConfig } from '../src/config.mjs';
 import { ensureBoardsForInventory } from '../src/quest-core.mjs';
 
-const report = await ensureBoardsForInventory(loadConfig());
+const config = loadConfig();
+const report = await ensureBoardsForInventory(config);
 console.log(JSON.stringify({
   ok: report.ok,
   created_count: report.created_count,
@@ -10,5 +12,5 @@ console.log(JSON.stringify({
   repaired_count: report.repaired_count,
   seeded_count: report.seeded_count,
   coverage: report.coverage,
-  audit_report: '/Users/calderwong/Desktop/hapa-quest-keeper/artifacts/audit/hapa-node-kanban-audit.json'
+  audit_report: path.join(config.auditDir, 'hapa-node-kanban-audit.json')
 }, null, 2));

@@ -38,7 +38,7 @@ test('ensureBoardsForInventory creates protocol boards for supplied inventory', 
       {
         id: 'hapa-test-node',
         name: 'hapa-test-node',
-        path: '/Users/calderwong/Desktop/hapa-test-node',
+        path: path.join(fixture.root, 'hapa-test-node'),
         status: 'Prototype',
         role: 'Test node',
         source: 'self-test'
@@ -102,7 +102,7 @@ async function makeFixture() {
       '## Core',
       '| Node | Local path | Status | Role | Meaning |',
       '| --- | --- | --- | --- | --- |',
-      '| Demo Node | `/Users/calderwong/Desktop/demo-node` | Prototype | Fixture app | Verifies Quest Keeper audit. |',
+      '| Demo Node | `' + path.join(root, 'demo-node') + '` | Prototype | Fixture app | Verifies Quest Keeper audit. |',
       ''
     ].join('\n'),
     'utf8'

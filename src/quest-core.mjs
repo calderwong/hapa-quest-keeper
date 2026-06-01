@@ -3,15 +3,19 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import path from 'node:path';
 
-import { DEFAULT_KANBAN_ROOT, DEFAULT_NODE_MAP } from './config.mjs';
+import { DEFAULT_KANBAN_ROOT, DEFAULT_NODE_MAP, DEFAULT_SYSTEM_ROOT } from './config.mjs';
 
 const QUEST_PROJECT_ID = 'hapa-quest-keeper';
+
+function systemPath(...segments) {
+  return path.join(DEFAULT_SYSTEM_ROOT, ...segments);
+}
 
 const EXTRA_NODES = [
   {
     id: 'hapa-overwatch-kanban',
     name: 'hapa-overwatch-kanban',
-    path: '/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban',
+    path: systemPath('control-plane', 'hapa-overwatch-kanban'),
     status: 'Core',
     role: 'Reusable append-only Kanban app',
     meaning: 'Owns project-specific Hapa Kanban event logs, board projections, and review gates.',
@@ -20,7 +24,7 @@ const EXTRA_NODES = [
   {
     id: 'qwen-creative-writer-agent',
     name: 'QwenCreativeWriterAgent',
-    path: '/Users/calderwong/Documents/Codex/2026-05-27/you-are-an-expert-hapa-protocol-4',
+    path: systemPath('nodes', 'qwen-creative-writer-agent'),
     status: 'Core/prototype',
     role: 'Local Qwen creative writing and LoRA agent',
     meaning: 'MLX-backed writing, roleplay memory, Hapa dataset mining, and LoRA training.',
@@ -29,7 +33,7 @@ const EXTRA_NODES = [
   {
     id: 'hapa-space',
     name: 'hapa-space',
-    path: '/Users/calderwong/hapa-space',
+    path: systemPath('games', 'hapa-space'),
     status: 'Prototype',
     role: 'Unity Hapa Black Horizon game surface',
     meaning: 'Unity node-space/game prototype that consumes Hapa board and repo-to-ship data.',
@@ -38,7 +42,7 @@ const EXTRA_NODES = [
   {
     id: QUEST_PROJECT_ID,
     name: 'hapa-quest-keeper',
-    path: '/Users/calderwong/Desktop/hapa-quest-keeper',
+    path: systemPath('control-plane', 'hapa-quest-keeper'),
     status: 'Core/prototype',
     role: 'Consolidated quest and Kanban audit node',
     meaning: 'Shows Hapa-wide work state, board coverage, metrics, and cross-board discussion context.',
@@ -252,7 +256,7 @@ function normalizeOptions(options = {}) {
   return {
     kanbanRoot: path.resolve(options.kanbanRoot || DEFAULT_KANBAN_ROOT),
     nodeMapPath: path.resolve(options.nodeMapPath || DEFAULT_NODE_MAP),
-    auditDir: path.resolve(options.auditDir || '/Users/calderwong/Desktop/hapa-quest-keeper/artifacts/audit')
+    auditDir: path.resolve(options.auditDir || path.join(DEFAULT_SYSTEM_ROOT, 'control-plane', 'hapa-quest-keeper', 'artifacts', 'audit'))
   };
 }
 
@@ -271,7 +275,7 @@ async function parseNodeMap(nodeMapPath) {
     if (cells.length < 5) continue;
     const [nameRaw, pathRaw, status, role, meaning] = cells;
     const localPath = stripMarkdown(pathRaw).replace(/^`|`$/g, '');
-    if (!localPath.startsWith('/Users/')) continue;
+    if (!path.isAbsolute(localPath)) continue;
     const name = stripMarkdown(nameRaw);
     nodes.push({
       id: slugify(path.basename(localPath) === 'cymatica' ? 'cymatica' : name),
@@ -288,7 +292,7 @@ async function parseNodeMap(nodeMapPath) {
 }
 
 async function discoverDesktopHapaDirectories() {
-  const roots = ['/Users/calderwong/Desktop', '/Users/calderwong'];
+  const roots = [path.join(process.env.HOME || '', 'Desktop'), process.env.HOME || ''].filter(Boolean);
   const out = [];
   for (const root of roots) {
     let entries = [];
@@ -550,7 +554,7 @@ function createSeedEvents(projectId, node) {
     actor: 'QuestKeeper',
     type: 'task_created',
     task_id: taskId,
-    links: [{ label: 'Node path', href: node.path }, { label: 'Quest Keeper', href: '/Users/calderwong/Desktop/hapa-quest-keeper' }],
+    links: [{ label: 'Node path', href: node.path }, { label: 'Quest Keeper', href: systemPath('control-plane', 'hapa-quest-keeper') }],
     payload: { taskId, title, description, column, owner, priority, node: node.id, lane: 'Protocol', tags, acceptance }
   });
   return [
@@ -561,7 +565,7 @@ function createSeedEvents(projectId, node) {
       actor: 'QuestKeeper',
       type: 'protocol_note',
       task_id: null,
-      links: [{ label: 'Node path', href: node.path }, { label: 'Quest Keeper', href: '/Users/calderwong/Desktop/hapa-quest-keeper' }],
+      links: [{ label: 'Node path', href: node.path }, { label: 'Quest Keeper', href: systemPath('control-plane', 'hapa-quest-keeper') }],
       payload: {
         title: `${node.name} board initialized`,
         body: `Quest Keeper created this app-specific Kanban board from the Hapa inventory. Node status: ${node.status || 'unknown'}. Role: ${node.role || 'unknown'}.`
@@ -578,7 +582,7 @@ function createSeedEvents(projectId, node) {
       actor: 'QuestKeeper',
       type: 'checkpoint',
       task_id: `${projectId}-baseline`,
-      links: [{ label: 'Quest Keeper app', href: '/Users/calderwong/Desktop/hapa-quest-keeper' }],
+      links: [{ label: 'Quest Keeper app', href: systemPath('control-plane', 'hapa-quest-keeper') }],
       payload: {
         title: 'Baseline board checkpoint',
         summary: `${node.name} now has an app-specific board connected to Hapa Quest Keeper.`,
