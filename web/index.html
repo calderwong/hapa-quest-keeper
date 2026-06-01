@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hapa Quest Keeper</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Hapa Protocol</p>
+          <h1>Hapa Quest Keeper</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="refreshButton" type="button" title="Refresh quest state" aria-label="Refresh quest state">
+            <span aria-hidden="true">&#8635;</span>
+          </button>
+          <a class="text-button" href="/v1/summary" target="_blank" rel="noreferrer">JSON</a>
+        </div>
+      </header>
+
+      <main>
+        <section class="status-strip" aria-label="Quest metrics">
+          <article class="metric-tile">
+            <span>Apps</span>
+            <strong id="appsTotal">--</strong>
+          </article>
+          <article class="metric-tile">
+            <span>Boards</span>
+            <strong id="boardsTotal">--</strong>
+          </article>
+          <article class="metric-tile">
+            <span>Protocol</span>
+            <strong id="protocolCoverage">--</strong>
+          </article>
+          <article class="metric-tile">
+            <span>Tasks</span>
+            <strong id="tasksTotal">--</strong>
+          </article>
+          <article class="metric-tile">
+            <span>Progress</span>
+            <strong id="progressTotal">--</strong>
+          </article>
+        </section>
+
+        <section class="workspace-grid">
+          <div class="board-panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">All Work</p>
+                <h2>Quest Lanes</h2>
+              </div>
+              <span class="chip" id="lastGenerated">loading</span>
+            </div>
+            <div class="lane-grid" id="laneGrid"></div>
+          </div>
+
+          <aside class="inspector-panel">
+            <div class="panel-head compact">
+              <div>
+                <p class="eyebrow">State</p>
+                <h2>Board Coverage</h2>
+              </div>
+            </div>
+            <div class="coverage-list" id="coverageList"></div>
+          </aside>
+        </section>
+
+        <section class="app-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Inventory</p>
+              <h2>Hapa Apps And Nodes</h2>
+            </div>
+            <input id="appFilter" class="filter-input" type="search" placeholder="Filter apps, boards, paths">
+          </div>
+          <div class="app-table" id="appTable" role="table" aria-label="Hapa app Kanban coverage"></div>
+        </section>
+      </main>
+    </div>
+
+    <template id="laneTemplate">
+      <article class="lane">
+        <header>
+          <h3></h3>
+          <span></span>
+        </header>
+        <div class="lane-cards"></div>
+      </article>
+    </template>
+
+    <template id="taskTemplate">
+      <a class="task-card" target="_blank" rel="noreferrer">
+        <div class="task-topline">
+          <span class="priority"></span>
+          <span class="owner"></span>
+        </div>
+        <strong></strong>
+        <small></small>
+      </a>
+    </template>
+
+    <template id="appRowTemplate">
+      <article class="app-row" role="row">
+        <div class="app-main">
+          <span class="coverage-dot"></span>
+          <div>
+            <strong></strong>
+            <small></small>
+          </div>
+        </div>
+        <span class="status-chip"></span>
+        <span class="metric-chip"></span>
+        <a class="board-link" target="_blank" rel="noreferrer">Board</a>
+      </article>
+    </template>
+
+    <script type="module" src="/app.js"></script>
+  
+  <script data-hapa-kanban-ingress="hapa-quest-keeper">
+    (function () {
+      var projectId = 'hapa-quest-keeper';
+      var boardUrl = 'http://127.0.0.1:5181/?project=' + encodeURIComponent(projectId);
+      function mountKanbanIngress() {
+        if (!document.body || document.querySelector('[data-hapa-kanban-link="' + projectId + '"]')) return;
+        var link = document.createElement('a');
+        link.href = boardUrl;
+        link.target = '_blank';
+        link.rel = 'noreferrer';
+        link.textContent = 'Kanban';
+        link.className = 'hapa-kanban-ingress';
+        link.dataset.hapaKanbanLink = projectId;
+        link.setAttribute('aria-label', 'Open Overwatch Kanban board for ' + projectId);
+        Object.assign(link.style, {
+          position: 'fixed',
+          right: '16px',
+          bottom: '16px',
+          zIndex: '2147483000',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '38px',
+          padding: '0 14px',
+          border: '1px solid rgba(55, 215, 255, 0.55)',
+          borderRadius: '8px',
+          background: 'rgba(2, 6, 23, 0.92)',
+          color: '#dffbff',
+          font: '700 12px/1.1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+          letterSpacing: '0',
+          textDecoration: 'none',
+          boxShadow: '0 0 18px rgba(55, 215, 255, 0.22)',
+          backdropFilter: 'blur(10px)'
+        });
+        document.body.appendChild(link);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', mountKanbanIngress, { once: true });
+      } else {
+        mountKanbanIngress();
+      }
+    }());
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "schema": "hapa.node.manifest.v1",
+  "name": "Hapa Quest Keeper",
+  "node_type": "hapa-quest-keeper",
+  "version": "0.1.0",
+  "description": "Local-first consolidated Hapa quest board, board metrics, app state, and Kanban protocol audit node.",
+  "runtime": {
+    "language": "javascript",
+    "server": "node:http",
+    "desktop": "electron",
+    "storage": "filesystem projections over Overwatch Kanban event logs"
+  },
+  "inputs": {
+    "kanban_root": {
+      "type": "path",
+      "default": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban"
+    },
+    "node_map": {
+      "type": "path",
+      "default": "/Users/calderwong/Desktop/hapa/docs/NODE_MAP.md"
+    }
+  },
+  "outputs": {
+    "summary": {
+      "type": "json",
+      "description": "Quest metrics, board coverage, active work, completed work, scheduled/intended work, and candidate work."
+    },
+    "audit": {
+      "type": "json",
+      "description": "Per-node Kanban board status and protocol coverage."
+    }
+  },
+  "coordination": {
+    "kanban": {
+      "project_id": "hapa-quest-keeper",
+      "app_root": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban",
+      "event_log": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/data/hapa-quest-keeper/events.ndjson",
+      "writeback_rule": "Append cross-board audit, blocker, and checkpoint evidence before claiming done."
+    }
+  }
+}

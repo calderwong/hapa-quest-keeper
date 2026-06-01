@@ -1,0 +1,46 @@
+{
+  "node_type": "hapa-quest-keeper",
+  "display_name": "Hapa Quest Keeper",
+  "description": "Consolidated Hapa quest board and Kanban protocol audit node for all local Hapa apps, nodes, and projects.",
+  "default_port": 8768,
+  "auth_type": "bearer-for-writes",
+  "launch_config": {
+    "command": "npm run start",
+    "cwd": ".",
+    "env": {
+      "HAPA_QUEST_KEEPER_HOST": "127.0.0.1",
+      "HAPA_QUEST_KEEPER_PORT": "8768"
+    }
+  },
+  "capabilities": [
+    "api",
+    "cli",
+    "desktop",
+    "kanban-consolidation",
+    "hapa-node-audit",
+    "quest-dashboard",
+    "automated-testing"
+  ],
+  "endpoints": {
+    "health": "/health",
+    "capabilities": "/v1/capabilities",
+    "summary": "/v1/summary",
+    "apps": "/v1/apps",
+    "projects": "/v1/projects",
+    "audit": "/v1/audit",
+    "ensure_boards": "POST /v1/audit/ensure-boards"
+  },
+  "coordination": {
+    "kanban": {
+      "project_id": "hapa-quest-keeper",
+      "app_root": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban",
+      "event_log": "/Users/calderwong/Documents/Codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/data/hapa-quest-keeper/events.ndjson",
+      "state_endpoint": "GET http://127.0.0.1:5181/v1/projects/hapa-quest-keeper/state"
+    }
+  },
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "api": "docs/API.md"
+  }
+}

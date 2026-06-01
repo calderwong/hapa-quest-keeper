@@ -1,0 +1,28 @@
+{
+  "name": "hapa-quest-keeper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Consolidated Hapa quest board, app-state, and Kanban protocol audit node.",
+  "bin": {
+    "hapa-quest-keeper": "./bin/hapa-quest-keeper.mjs"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "api": "node src/server.mjs",
+    "cli": "node bin/hapa-quest-keeper.mjs",
+    "audit:boards": "node scripts/audit-and-seed-boards.mjs",
+    "enrich:boards": "node scripts/enrich-boards-from-docs.mjs",
+    "refresh:boards": "npm run audit:boards && npm run enrich:boards && npm run self-test && node bin/hapa-quest-keeper.mjs summary",
+    "self-test": "node --test",
+    "test": "node --test",
+    "desktop": "electron electron/main.cjs",
+    "desktop:smoke": "HAPA_QUEST_KEEPER_DESKTOP_SMOKE=1 electron electron/main.cjs"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "devDependencies": {
+    "electron": "^42.3.0"
+  }
+}
