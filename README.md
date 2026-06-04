@@ -71,3 +71,11 @@ The reusable Codex skill for this operation is `$hapa-board-keeper` at:
 ```text
 hapa-local://home/.codex/skills/hapa-board-keeper
 ```
+
+## Related Hapa nodes
+
+- [Hapa Overwatch Kanban](https://github.com/calderwong/hapa-overwatch-kanban) — Per-app board engine that Quest Keeper audits and consolidates.
+- [Overwatch](https://github.com/calderwong/overwatch) — Higher-level operations spine for inventories, protocols, and runbooks.
+- [Hapa Telemetry Node](https://github.com/calderwong/hapa-telemetry-node) — Runtime discovery surface that complements board coverage status.
+- [Hapa Space](https://github.com/calderwong/hapa-space) — Black Horizon board consumer for fleet tasks, evidence, and review gates.
+- [Hapa](https://github.com/calderwong/hapa) — Front-door documentation for where Quest Keeper fits in the ecosystem.
