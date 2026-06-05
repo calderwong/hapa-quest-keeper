@@ -93,3 +93,13 @@ hapa-local://home/.codex/skills/hapa-board-keeper
 - [Hapa Telemetry Node](https://github.com/calderwong/hapa-telemetry-node) — Runtime discovery surface that complements board coverage status.
 - [Hapa Space](https://github.com/calderwong/hapa-space) — Black Horizon board consumer for fleet tasks, evidence, and review gates.
 - [Hapa](https://github.com/calderwong/hapa) — Front-door documentation for where Quest Keeper fits in the ecosystem.
+
+<!-- HAPA_NODE_ATLAS_DEMO:START -->
+## See It In Action
+
+<a href="https://calderwong.github.io/hapa-node-atlas/">
+  <img src="https://calderwong.github.io/hapa-node-atlas/assets/atalas-hero-loop-poster.jpg" alt="Hapa Node Atlas live demo" width="360">
+</a>
+
+[Open the Hapa Node Atlas demo](https://calderwong.github.io/hapa-node-atlas/)
+<!-- HAPA_NODE_ATLAS_DEMO:END -->
