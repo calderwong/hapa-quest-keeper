@@ -22,6 +22,18 @@ Humans and AIs use Hapa Cards to discuss, ideate, prototype, and deploy increasi
 - **Ecosystem overview owner:** `hapa-quest-keeper`
 - **Source truth:** app repos, live endpoints, Kanban event logs, Hapa wiki/Overwatch docs
 
+## Local configuration and effects
+
+Check `HAPA_SYSTEM_ROOT`, `HAPA_QUEST_KEEPER_KANBAN_ROOT` and
+`HAPA_QUEST_KEEPER_NODE_MAP` before running the CLI. Its configuration loader
+may create a local token file even for help if no token is configured. Keep
+the HTTP service on trusted loopback and protect its write token.
+
+The Run section includes commands that can create board configs, seed logs,
+append records or write reports. Board coverage and metrics describe the
+configured source inventory and event records. They do not establish that
+apps are running or that their work has passed independent review.
+
 ## Run
 
 ```bash
