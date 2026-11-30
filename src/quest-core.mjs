@@ -1,21 +1,20 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-import { DEFAULT_KANBAN_ROOT, DEFAULT_NODE_MAP, DEFAULT_SYSTEM_ROOT } from './config.mjs';
+import { DEFAULT_KANBAN_ROOT, DEFAULT_NODE_MAP, getRepoRoot } from './config.mjs';
 
 const QUEST_PROJECT_ID = 'hapa-quest-keeper';
-
-function systemPath(...segments) {
-  return path.join(DEFAULT_SYSTEM_ROOT, ...segments);
-}
+const HOME = os.homedir();
+const REPO_ROOT = getRepoRoot();
 
 const EXTRA_NODES = [
   {
     id: 'hapa-overwatch-kanban',
     name: 'hapa-overwatch-kanban',
-    path: systemPath('control-plane', 'hapa-overwatch-kanban'),
+    path: DEFAULT_KANBAN_ROOT,
     status: 'Core',
     role: 'Reusable append-only Kanban app',
     meaning: 'Owns project-specific Hapa Kanban event logs, board projections, and review gates.',
@@ -24,7 +23,7 @@ const EXTRA_NODES = [
   {
     id: 'qwen-creative-writer-agent',
     name: 'QwenCreativeWriterAgent',
-    path: systemPath('nodes', 'qwen-creative-writer-agent'),
+    path: process.env.HAPA_QWEN_WRITER_ROOT || path.join(HOME, 'qwen-creative-writer-agent'),
     status: 'Core/prototype',
     role: 'Local Qwen creative writing and LoRA agent',
     meaning: 'MLX-backed writing, roleplay memory, Hapa dataset mining, and LoRA training.',
@@ -33,16 +32,25 @@ const EXTRA_NODES = [
   {
     id: 'hapa-space',
     name: 'hapa-space',
-    path: systemPath('games', 'hapa-space'),
+    path: process.env.HAPA_SPACE_ROOT || path.join(HOME, 'hapa-space'),
     status: 'Prototype',
     role: 'Unity Hapa Black Horizon game surface',
     meaning: 'Unity node-space/game prototype that consumes Hapa board and repo-to-ship data.',
     source: 'quest-extra'
   },
   {
+    id: 'hapa-agent-mind-parity',
+    name: 'hapa-agent-mind-parity',
+    path: process.env.HAPA_AGENT_MIND_PARITY_ROOT || path.join(HOME, 'Desktop', 'hapa-overwind-node'),
+    status: 'Program / active',
+    role: 'Agent Mind Parity program surface',
+    meaning: 'One agentic identity across Hermes, Second Brain, and Avatar Builder: T0/T1/T2 tiers, join keys agent:conviction|love|truth, Kanban->SB board projection, Overwind hot-read parity.',
+    source: 'quest-extra'
+  },
+  {
     id: QUEST_PROJECT_ID,
     name: 'hapa-quest-keeper',
-    path: systemPath('control-plane', 'hapa-quest-keeper'),
+    path: REPO_ROOT,
     status: 'Core/prototype',
     role: 'Consolidated quest and Kanban audit node',
     meaning: 'Shows Hapa-wide work state, board coverage, metrics, and cross-board discussion context.',
@@ -51,8 +59,11 @@ const EXTRA_NODES = [
 ];
 
 const KNOWN_PROJECT_MAP = new Map([
+  ['hapa-avatar-builder', 'hapa-app-hapa-avatar-builder'],
+  ['hapa-avatar-dashboard', 'hapa-app-hapa-avatar-dashboard'],
   ['qwen-creative-writer-agent', 'qwen-creative-writer-agent'],
   ['hapa-space', 'hapa-black-horizon-mvp'],
+  ['hapa-agent-mind-parity', 'hapa-agent-mind-parity'],
   [QUEST_PROJECT_ID, QUEST_PROJECT_ID]
 ]);
 
@@ -138,14 +149,20 @@ export function auditBoardCoverage(nodes, projects) {
   return nodes.map((node) => {
     const expectedProjectId = expectedBoardProjectId(node);
     const project = projectsById.get(expectedProjectId);
-    const configOk = !!project?.protocol?.sourceTruthHierarchy?.length && !!project?.protocol?.recordRule;
+    const memorialPolicy = normalizeCompletionMemorialPolicy(project?.protocol?.completionMemorialPolicy);
+    const memorialOk = !memorialPolicy.enabled || (project?.metrics?.completion_memorial_done_gate_violations || 0) === 0;
+    const configOk = !!project?.protocol?.sourceTruthHierarchy?.length && !!project?.protocol?.recordRule && memorialOk;
     const tasksOk = (project?.metrics?.total_tasks || 0) > 0;
     const eventsOk = (project?.metrics?.total_events || 0) > 0;
     const coverage = project && configOk && tasksOk && eventsOk ? 'up_to_protocol' : project ? 'partial' : 'missing';
     const coverageReason = coverage === 'up_to_protocol'
-      ? 'Board exists with source-truth hierarchy, record rule, task seed, and event log.'
+      ? memorialPolicy.enabled
+        ? 'Board exists with source-truth hierarchy, record rule, task seed, event log, and a clean completion-memorial gate.'
+        : 'Board exists with source-truth hierarchy, record rule, task seed, and event log.'
       : coverage === 'partial'
-        ? 'Board exists but is missing protocol metadata, task seed, or events.'
+        ? memorialPolicy.enabled && !memorialOk
+          ? `Board completion-memorial gate has ${project?.metrics?.completion_memorial_done_gate_violations || 0} Done violation(s).`
+          : 'Board exists but is missing protocol metadata, task seed, or events.'
         : 'No matching Kanban project found.';
 
     return {
@@ -256,7 +273,7 @@ function normalizeOptions(options = {}) {
   return {
     kanbanRoot: path.resolve(options.kanbanRoot || DEFAULT_KANBAN_ROOT),
     nodeMapPath: path.resolve(options.nodeMapPath || DEFAULT_NODE_MAP),
-    auditDir: path.resolve(options.auditDir || path.join(DEFAULT_SYSTEM_ROOT, 'control-plane', 'hapa-quest-keeper', 'artifacts', 'audit'))
+    auditDir: path.resolve(options.auditDir || path.join(REPO_ROOT, 'artifacts', 'audit'))
   };
 }
 
@@ -292,7 +309,7 @@ async function parseNodeMap(nodeMapPath) {
 }
 
 async function discoverDesktopHapaDirectories() {
-  const roots = [path.join(process.env.HOME || '', 'Desktop'), process.env.HOME || ''].filter(Boolean);
+  const roots = [process.env.HAPA_DESKTOP_ROOT || path.join(HOME, 'Desktop'), HOME];
   const out = [];
   for (const root of roots) {
     let entries = [];
@@ -339,13 +356,13 @@ async function readProjectEvents(kanbanRoot, projectConfig) {
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean)
-      .map((line) => JSON.parse(line));
+      .map((line, index) => ({ ...JSON.parse(line), sequence: index + 1 }));
   } catch {
     return [];
   }
 }
 
-function deriveProjectState(projectConfig, events) {
+export function deriveProjectState(projectConfig, events) {
   const tasks = new Map();
   const messages = [];
   const checkpoints = [];
@@ -373,10 +390,15 @@ function deriveProjectState(projectConfig, events) {
         lane: event.payload?.lane || 'Coordination',
         tags: Array.isArray(event.payload?.tags) ? event.payload.tags : [],
         acceptance: Array.isArray(event.payload?.acceptance) ? event.payload.acceptance : [],
+        estimate: normalizeEstimate(event.payload?.estimate),
+        estimate_scale: event.payload?.estimateScale || null,
+        historical: event.payload?.historical || null,
+        last_done_actor: (event.payload?.column || 'backlog') === 'done' ? event.actor : null,
         created_at: event.ts,
         updated_at: event.ts,
         history_count: 1,
-        last_event: event
+        last_event: event,
+        completion_memorial: createCompletionMemorialProjection(projectConfig, taskId)
       });
       continue;
     }
@@ -392,19 +414,43 @@ function deriveProjectState(projectConfig, events) {
       Object.assign(task, pickDefined(event.payload || {}, ['title', 'description', 'column', 'owner', 'priority', 'node', 'lane']));
       if (Array.isArray(event.payload?.tags)) task.tags = event.payload.tags;
       if (Array.isArray(event.payload?.acceptance)) task.acceptance = event.payload.acceptance;
+      if (event.payload?.estimate !== undefined) task.estimate = normalizeEstimate(event.payload.estimate);
+      if (event.payload?.estimateScale !== undefined) task.estimate_scale = event.payload.estimateScale || null;
+      if (event.payload?.historical !== undefined) task.historical = event.payload.historical || null;
     }
-    if (event.type === 'task_moved') task.column = event.payload?.to || event.payload?.column || task.column;
-    if (event.type === 'task_status_changed') task.column = normalizeTaskColumn(event.payload?.status, task.column);
+    if (event.type === 'task_moved') {
+      task.column = event.payload?.to || event.payload?.column || task.column;
+      if (task.column === 'done') task.last_done_actor = event.actor;
+    }
+    if (event.type === 'task_status_changed') {
+      task.column = normalizeTaskColumn(event.payload?.status, task.column);
+      if (task.column === 'done') task.last_done_actor = event.actor;
+    }
     if (event.type === 'task_assigned') task.owner = event.payload?.owner || event.payload?.to || task.owner;
     if (event.type === 'task_blocked') task.column = 'blocked';
     if (event.type === 'task_unblocked') task.column = event.payload?.nextColumn || 'ready';
+    if (event.type === 'task_completion_memorial_requested') applyCompletionMemorialRequest(task.completion_memorial, event);
+    if (event.type === 'task_completion_memorial_attached') applyCompletionMemorialAttachment(task.completion_memorial, event, 'gpt_image');
+    if (event.type === 'task_completion_memorial_failed') applyCompletionMemorialFailure(task.completion_memorial, event);
+    if (event.type === 'task_completion_memorial_krea_fulfilled') applyCompletionMemorialAttachment(task.completion_memorial, event, 'krea2_local');
+    if (event.type === 'task_completion_memorial_credit_awarded') applyCompletionMemorialCredit(task.completion_memorial, event);
+    if (event.type === 'task_demo_capture_planned') applyTaskDemoCapturePlan(task.completion_memorial, event);
+    if (event.type === 'task_demo_capture_attached') applyTaskDemoCaptureAttachment(task.completion_memorial, event);
+    if (event.type === 'task_demo_capture_disposition') applyTaskDemoCaptureDisposition(task.completion_memorial, event);
   }
 
   const taskList = [...tasks.values()].sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+  for (const task of taskList) finalizeCompletionMemorialProjection(projectConfig, task);
   const columnCounts = Object.fromEntries(columns.map((column) => [column.id, 0]));
   for (const task of taskList) columnCounts[task.column] = (columnCounts[task.column] || 0) + 1;
   const done = columnCounts.done || 0;
   const total = taskList.length;
+  const estimatedTasks = taskList.filter((task) => task.estimate !== null);
+  const historicalTasks = taskList.filter(isHistoricalBackfill);
+  const totalEstimatePoints = estimatedTasks.reduce((sum, task) => sum + estimatePoints(task.estimate), 0);
+  const doneEstimatePoints = estimatedTasks.filter((task) => task.column === 'done').reduce((sum, task) => sum + estimatePoints(task.estimate), 0);
+  const historicalEstimatePoints = historicalTasks.reduce((sum, task) => sum + estimatePoints(task.estimate), 0);
+  const memorialTasks = taskList.filter((task) => task.completion_memorial?.policy_enabled);
 
   return {
     id: projectConfig.id,
@@ -426,6 +472,24 @@ function deriveProjectState(projectConfig, events) {
       scheduled_tasks: (columnCounts.ready || 0) + (columnCounts.backlog || 0),
       blocked_tasks: columnCounts.blocked || 0,
       progress: total ? Math.round((done / total) * 100) : 0,
+      estimated_tasks: estimatedTasks.length,
+      total_estimate_points: totalEstimatePoints,
+      done_estimate_points: doneEstimatePoints,
+      historical_backfill_tasks: historicalTasks.length,
+      historical_backfill_points: historicalEstimatePoints,
+      completion_memorial_policy_tasks: memorialTasks.length,
+      completion_memorial_requested: memorialTasks.filter((task) => task.completion_memorial.request).length,
+      completion_memorial_gpt_attached: memorialTasks.filter((task) => task.completion_memorial.gpt_image.status === 'attached').length,
+      completion_memorial_gpt_failed: memorialTasks.filter((task) => task.completion_memorial.gpt_image.status === 'failed').length,
+      completion_memorial_krea_open: memorialTasks.filter((task) => task.completion_memorial.krea2_quest.status === 'open').length,
+      completion_memorial_krea_fulfilled: memorialTasks.filter((task) => task.completion_memorial.krea2_quest.status === 'fulfilled').length,
+      completion_memorial_guild_credit_awards: memorialTasks.reduce((sum, task) => sum + task.completion_memorial.guild_credits.length, 0),
+      completion_memorial_demo_planned: memorialTasks.filter((task) => task.completion_memorial.demo_capture.plan).length,
+      completion_memorial_demo_clips: memorialTasks.reduce((sum, task) => sum + task.completion_memorial.demo_capture.clips.length, 0),
+      completion_memorial_demo_not_applicable: memorialTasks.filter((task) => task.completion_memorial.demo_capture.status === 'not_applicable').length,
+      completion_memorial_demo_failed: memorialTasks.filter((task) => task.completion_memorial.demo_capture.status === 'failed').length,
+      completion_memorial_demo_required_open: memorialTasks.filter((task) => task.completion_memorial.demo_capture.required && task.completion_memorial.demo_capture.status !== 'captured').length,
+      completion_memorial_done_gate_violations: memorialTasks.filter((task) => task.column === 'done' && !task.completion_memorial.done_gate_satisfied).length,
       column_counts: columnCounts,
       event_type_counts: eventTypeCounts,
       actor_event_counts: actorCounts,
@@ -448,6 +512,24 @@ function rollupMetrics(projects, audit) {
     in_flight_tasks: projects.reduce((sum, project) => sum + project.metrics.in_flight_tasks, 0),
     scheduled_or_intended_tasks: projects.reduce((sum, project) => sum + project.metrics.scheduled_tasks, 0),
     blocked_tasks: projects.reduce((sum, project) => sum + project.metrics.blocked_tasks, 0),
+    estimated_tasks: projects.reduce((sum, project) => sum + project.metrics.estimated_tasks, 0),
+    total_estimate_points: projects.reduce((sum, project) => sum + project.metrics.total_estimate_points, 0),
+    done_estimate_points: projects.reduce((sum, project) => sum + project.metrics.done_estimate_points, 0),
+    historical_backfill_tasks: projects.reduce((sum, project) => sum + project.metrics.historical_backfill_tasks, 0),
+    historical_backfill_points: projects.reduce((sum, project) => sum + project.metrics.historical_backfill_points, 0),
+    completion_memorial_policy_tasks: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_policy_tasks, 0),
+    completion_memorial_requested: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_requested, 0),
+    completion_memorial_gpt_attached: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_gpt_attached, 0),
+    completion_memorial_gpt_failed: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_gpt_failed, 0),
+    completion_memorial_krea_open: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_krea_open, 0),
+    completion_memorial_krea_fulfilled: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_krea_fulfilled, 0),
+    completion_memorial_guild_credit_awards: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_guild_credit_awards, 0),
+    completion_memorial_demo_planned: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_demo_planned, 0),
+    completion_memorial_demo_clips: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_demo_clips, 0),
+    completion_memorial_demo_not_applicable: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_demo_not_applicable, 0),
+    completion_memorial_demo_failed: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_demo_failed, 0),
+    completion_memorial_demo_required_open: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_demo_required_open, 0),
+    completion_memorial_done_gate_violations: projects.reduce((sum, project) => sum + project.metrics.completion_memorial_done_gate_violations, 0),
     progress: totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0,
     total_events: projects.reduce((sum, project) => sum + project.metrics.total_events, 0)
   };
@@ -469,12 +551,206 @@ function collectTasks(projects, columns) {
         board_url: project.board_url,
         updated_at: task.updated_at,
         node: task.node,
-        lane: task.lane
+        lane: task.lane,
+        estimate: task.estimate,
+        completion_memorial: task.completion_memorial,
+        historical_backfill: isHistoricalBackfill(task)
       }))
   );
 }
 
-function expectedBoardProjectId(node) {
+function normalizeCompletionMemorialPolicy(value) {
+  const input = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  return {
+    enabled: input.enabled === true,
+    schema_version: String(input.schemaVersion || 'hapa.task-completion-memorial-policy.v1'),
+    display_credits: stringArray(input.displayCredits),
+    exempt_actors: stringArray(input.exemptActors || ['Human', 'QuestKeeper']),
+    grandfathered_task_ids: stringArray(input.grandfatheredTaskIds),
+    require_implementation_evidence: input.requireImplementationEvidence !== false,
+    require_gpt_image_outcome: input.requireGptImageOutcome !== false,
+    require_krea2_open_quest: input.requireKrea2OpenQuest !== false,
+    require_demo_capture_plan: input.requireDemoCapturePlan === true,
+    require_demo_capture_disposition: input.requireDemoCaptureDisposition === true,
+    demo_capture_required_task_ids: stringArray(input.demoCaptureRequiredTaskIds),
+    demo_capture_required_tag: String(input.demoCaptureRequiredTag || 'demo-capture-required'),
+    allow_honest_demo_capture_failure: input.allowHonestDemoCaptureFailure !== false,
+    demo_capture_target_seconds: positiveNumber(input.demoCaptureTargetSeconds, 15),
+    demo_capture_max_seconds: positiveNumber(input.demoCaptureMaxSeconds, 45)
+  };
+}
+
+function createCompletionMemorialProjection(projectConfig, taskId) {
+  const policy = normalizeCompletionMemorialPolicy(projectConfig.protocol?.completionMemorialPolicy);
+  return {
+    policy_enabled: policy.enabled,
+    grandfathered: policy.grandfathered_task_ids.includes(taskId),
+    request: null,
+    requests: [],
+    gpt_image: { status: 'not_requested', asset: null, failure: null },
+    krea2_quest: { status: 'not_opened', quest_id: null, prompt: null, asset: null },
+    guild_credits: [],
+    demo_capture: {
+      required: policy.demo_capture_required_task_ids.includes(taskId),
+      status: 'unplanned',
+      plan: null,
+      plans: [],
+      clips: [],
+      disposition: null
+    },
+    done_gate_satisfied: !policy.enabled || policy.grandfathered_task_ids.includes(taskId),
+    done_gate_missing: []
+  };
+}
+
+function applyCompletionMemorialRequest(memorial, event) {
+  const request = {
+    event_id: event.id,
+    sequence: event.sequence || null,
+    ts: event.ts,
+    actor: event.actor,
+    request_id: event.payload?.requestId || null,
+    close_attempt_id: event.payload?.closeAttemptId || null,
+    summary: event.payload?.completion?.summary || '',
+    completion_evidence: Array.isArray(event.payload?.completion?.evidence) ? event.payload.completion.evidence : [],
+    attribution: event.payload?.attribution || {},
+    visual_brief: event.payload?.visualBrief || {},
+    gpt_image_request: event.payload?.gptImageRequest || {},
+    krea2_open_quest: event.payload?.krea2OpenQuest || {}
+  };
+  memorial.requests.push(request);
+  memorial.request = request;
+  memorial.gpt_image = { status: 'requested', request_id: request.request_id, asset: null, failure: null };
+  memorial.krea2_quest = {
+    status: 'open',
+    quest_id: request.krea2_open_quest.questId || null,
+    prompt: request.krea2_open_quest.prompt || null,
+    prompt_sha256: request.krea2_open_quest.promptSha256 || null,
+    credit_policy: request.krea2_open_quest.creditPolicy || null,
+    asset: null
+  };
+}
+
+function applyCompletionMemorialAttachment(memorial, event, lane) {
+  if (lane === 'gpt_image') {
+    memorial.gpt_image = {
+      status: 'attached',
+      request_id: event.payload?.requestId || null,
+      event_id: event.id,
+      asset: event.payload?.asset || null,
+      failure: null
+    };
+    return;
+  }
+  memorial.krea2_quest = {
+    ...memorial.krea2_quest,
+    status: 'fulfilled',
+    request_id: event.payload?.requestId || null,
+    quest_id: event.payload?.questId || memorial.krea2_quest.quest_id,
+    event_id: event.id,
+    asset: event.payload?.asset || null,
+    acceptance: event.payload?.acceptance || null
+  };
+}
+
+function applyCompletionMemorialFailure(memorial, event) {
+  memorial.gpt_image = {
+    status: 'failed',
+    request_id: event.payload?.requestId || null,
+    event_id: event.id,
+    asset: null,
+    failure: event.payload?.failure || null
+  };
+}
+
+function applyCompletionMemorialCredit(memorial, event) {
+  memorial.guild_credits.push({
+    event_id: event.id,
+    request_id: event.payload?.requestId || null,
+    quest_id: event.payload?.questId || null,
+    award: event.payload?.award || null,
+    approval: event.payload?.approval || null
+  });
+}
+
+function applyTaskDemoCapturePlan(memorial, event) {
+  const plan = {
+    event_id: event.id,
+    sequence: event.sequence || null,
+    ts: event.ts,
+    actor: event.actor,
+    ...(event.payload || {})
+  };
+  memorial.demo_capture.plans.push(plan);
+  memorial.demo_capture.plan = plan;
+  memorial.demo_capture.required = plan.eligibility === 'required' || memorial.demo_capture.required;
+  if (!['captured', 'failed', 'not_applicable'].includes(memorial.demo_capture.status)) {
+    memorial.demo_capture.status = 'planned';
+  }
+}
+
+function applyTaskDemoCaptureAttachment(memorial, event) {
+  memorial.demo_capture.clips.push({
+    event_id: event.id,
+    sequence: event.sequence || null,
+    ts: event.ts,
+    actor: event.actor,
+    capture_id: event.payload?.captureId || null,
+    asset: event.payload?.asset || null,
+    demo: event.payload?.demo || {},
+    links: event.links || []
+  });
+  memorial.demo_capture.status = 'captured';
+  memorial.demo_capture.disposition = null;
+}
+
+function applyTaskDemoCaptureDisposition(memorial, event) {
+  memorial.demo_capture.status = event.payload?.status || 'failed';
+  memorial.demo_capture.disposition = {
+    event_id: event.id,
+    sequence: event.sequence || null,
+    ts: event.ts,
+    actor: event.actor,
+    ...(event.payload || {})
+  };
+}
+
+function finalizeCompletionMemorialProjection(projectConfig, task) {
+  const policy = normalizeCompletionMemorialPolicy(projectConfig.protocol?.completionMemorialPolicy);
+  const memorial = task.completion_memorial;
+  const actorExempt = policy.exempt_actors.includes(task.last_done_actor);
+  const missing = [];
+  if (policy.enabled && !memorial.grandfathered && !actorExempt) {
+    if (!memorial.request) missing.push('request');
+    if (policy.require_implementation_evidence && !memorial.request?.completion_evidence?.length) missing.push('implementation_evidence');
+    if (policy.require_gpt_image_outcome && !['attached', 'failed'].includes(memorial.gpt_image.status)) missing.push('gpt_image_outcome');
+    if (policy.require_krea2_open_quest && !['open', 'fulfilled'].includes(memorial.krea2_quest.status)) missing.push('krea2_open_quest');
+    memorial.demo_capture.required = memorial.demo_capture.required
+      || policy.demo_capture_required_task_ids.includes(task.id)
+      || task.tags.includes(policy.demo_capture_required_tag);
+    if (policy.require_demo_capture_plan && !memorial.demo_capture.plan) missing.push('demo_capture_plan');
+    if (policy.require_demo_capture_disposition) {
+      const allowed = memorial.demo_capture.required
+        ? (policy.allow_honest_demo_capture_failure ? ['captured', 'failed'] : ['captured'])
+        : ['captured', 'not_applicable', ...(policy.allow_honest_demo_capture_failure ? ['failed'] : [])];
+      if (!allowed.includes(memorial.demo_capture.status)) missing.push('demo_capture_outcome');
+    }
+  }
+  memorial.done_gate_missing = missing;
+  memorial.done_gate_satisfied = !policy.enabled || memorial.grandfathered || actorExempt || missing.length === 0;
+}
+
+function stringArray(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.map((item) => String(item).trim()).filter(Boolean))];
+}
+
+function positiveNumber(value, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : fallback;
+}
+
+export function expectedBoardProjectId(node) {
   if (KNOWN_PROJECT_MAP.has(node.id)) return KNOWN_PROJECT_MAP.get(node.id);
   return `hapa-app-${slugify(node.id || node.name)}`;
 }
@@ -555,7 +831,7 @@ function createSeedEvents(projectId, node) {
     actor: 'QuestKeeper',
     type: 'task_created',
     task_id: taskId,
-    links: [{ label: 'Node path', href: node.path }, { label: 'Quest Keeper', href: systemPath('control-plane', 'hapa-quest-keeper') }],
+    links: [{ label: 'Node path', href: node.path }, { label: 'Quest Keeper', href: REPO_ROOT }],
     payload: { taskId, title, description, column, owner, priority, node: node.id, lane: 'Protocol', tags, acceptance }
   });
   return [
@@ -566,7 +842,7 @@ function createSeedEvents(projectId, node) {
       actor: 'QuestKeeper',
       type: 'protocol_note',
       task_id: null,
-      links: [{ label: 'Node path', href: node.path }, { label: 'Quest Keeper', href: systemPath('control-plane', 'hapa-quest-keeper') }],
+      links: [{ label: 'Node path', href: node.path }, { label: 'Quest Keeper', href: REPO_ROOT }],
       payload: {
         title: `${node.name} board initialized`,
         body: `Quest Keeper created this app-specific Kanban board from the Hapa inventory. Node status: ${node.status || 'unknown'}. Role: ${node.role || 'unknown'}.`
@@ -583,7 +859,7 @@ function createSeedEvents(projectId, node) {
       actor: 'QuestKeeper',
       type: 'checkpoint',
       task_id: `${projectId}-baseline`,
-      links: [{ label: 'Quest Keeper app', href: systemPath('control-plane', 'hapa-quest-keeper') }],
+      links: [{ label: 'Quest Keeper app', href: REPO_ROOT }],
       payload: {
         title: 'Baseline board checkpoint',
         summary: `${node.name} now has an app-specific board connected to Hapa Quest Keeper.`,
@@ -650,6 +926,28 @@ function pickDefined(input, keys) {
   return out;
 }
 
+function normalizeEstimate(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const parsed = Number.parseFloat(String(value).trim());
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function normalizeTaskColumn(value, fallback) {
+  const normalized = String(value || '').trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_');
+  const aliases = { complete: 'done', completed: 'done', active: 'in_progress', started: 'in_progress' };
+  const candidate = aliases[normalized] || normalized;
+  return ['backlog', 'ready', 'in_progress', 'blocked', 'review', 'done'].includes(candidate) ? candidate : fallback;
+}
+
+function estimatePoints(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function isHistoricalBackfill(task) {
+  return Boolean(task?.historical?.backfill) || (task?.tags || []).includes('historical-backfill');
+}
+
 async function readJson(filePath) {
   return JSON.parse(await fs.readFile(filePath, 'utf8'));
 }
@@ -711,11 +1009,4 @@ function priority(node) {
   if (status.includes('prototype')) return `1-${node.id}`;
   if (status.includes('discovered')) return `2-${node.id}`;
   return `3-${node.id}`;
-}
-
-function normalizeTaskColumn(value, fallback) {
-  const normalized = String(value || '').trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_');
-  const aliases = { complete: 'done', completed: 'done', active: 'in_progress', started: 'in_progress' };
-  const candidate = aliases[normalized] || normalized;
-  return ['backlog', 'ready', 'in_progress', 'blocked', 'review', 'done'].includes(candidate) ? candidate : fallback;
 }

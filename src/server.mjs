@@ -139,13 +139,35 @@ function isAuthorized(req, url, config) {
   return headerToken === config.token || queryToken === config.token;
 }
 
+function projectBoardResponse(key, value) {
+  if (key === 'completion_memorial' && value) {
+    return {
+      policy_enabled: value.policy_enabled,
+      done_gate_satisfied: value.done_gate_satisfied,
+      done_gate_missing: value.done_gate_missing,
+      gpt_image: { status: value.gpt_image.status },
+      krea2_quest: { status: value.krea2_quest.status },
+      demo_capture: {
+        required: value.demo_capture.required,
+        status: ['unplanned', 'planned', 'captured', 'failed', 'not_applicable'].includes(value.demo_capture.status)
+          ? value.demo_capture.status : 'unplanned',
+        clip_count: value.demo_capture.clips.length
+      }
+    };
+  }
+  if (key === 'last_event' && (/^task_(completion_memorial|demo_capture)_/).test(value?.type || '')) {
+    return { type: value.type, ts: value.ts, sequence: value.sequence };
+  }
+  return value;
+}
+
 function sendJson(res, data, status = 200) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': 'http://127.0.0.1'
   });
-  res.end(JSON.stringify(data, null, 2));
+  res.end(JSON.stringify(data, projectBoardResponse, 2));
 }
 
 async function writeRuntime(config) {

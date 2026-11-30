@@ -15,6 +15,10 @@ const elements = {
   boardsTotal: document.querySelector('#boardsTotal'),
   protocolCoverage: document.querySelector('#protocolCoverage'),
   tasksTotal: document.querySelector('#tasksTotal'),
+  pointsTotal: document.querySelector('#pointsTotal'),
+  historicalPointsTotal: document.querySelector('#historicalPointsTotal'),
+  memorialTotal: document.querySelector('#memorialTotal'),
+  memorialHealth: document.querySelector('#memorialHealth'),
   progressTotal: document.querySelector('#progressTotal'),
   lastGenerated: document.querySelector('#lastGenerated'),
   laneGrid: document.querySelector('#laneGrid'),
@@ -57,6 +61,10 @@ function render() {
   elements.boardsTotal.textContent = formatNumber(rollup.boards_total);
   elements.protocolCoverage.textContent = `${formatNumber(rollup.boards_up_to_protocol)}/${formatNumber(rollup.apps_total)}`;
   elements.tasksTotal.textContent = formatNumber(rollup.total_tasks);
+  elements.pointsTotal.textContent = `${formatNumber(rollup.done_estimate_points)}/${formatNumber(rollup.total_estimate_points)}`;
+  elements.historicalPointsTotal.textContent = formatNumber(rollup.historical_backfill_points);
+  elements.memorialTotal.textContent = `${formatNumber(rollup.completion_memorial_gpt_attached)}/${formatNumber(rollup.completion_memorial_requested)}`;
+  elements.memorialHealth.textContent = `${formatNumber(rollup.completion_memorial_demo_clips)} demo clips · ${formatNumber(rollup.completion_memorial_demo_required_open)} visual proofs open · ${formatNumber(rollup.completion_memorial_done_gate_violations)} gate violations`;
   elements.progressTotal.textContent = `${rollup.progress}%`;
   elements.lastGenerated.textContent = relativeTime(generatedAt);
   renderLanes();
@@ -86,7 +94,11 @@ function taskCard(task) {
   card.querySelector('.priority').textContent = task.priority || 'P?';
   card.querySelector('.owner').textContent = task.owner || 'Unowned';
   card.querySelector('strong').textContent = task.title || task.id;
-  card.querySelector('small').textContent = `${task.project_name || task.project_id || 'Unknown board'} - ${task.column || 'unknown'}`;
+  const memorial = task.completion_memorial;
+  const memorialLabel = memorial?.policy_enabled
+    ? ` · memorial ${memorial.done_gate_satisfied ? memorial.gpt_image?.status || 'ready' : 'required'} · demo ${memorial.demo_capture?.status || 'unplanned'}`
+    : '';
+  card.querySelector('small').textContent = `${task.project_name || task.project_id || 'Unknown board'} - ${task.column || 'unknown'}${memorialLabel}`;
   return card;
 }
 
@@ -128,7 +140,9 @@ function renderApps() {
     item.querySelector('.app-main strong').textContent = row.node.name;
     item.querySelector('.app-main small').textContent = `${row.expected_project_id} - ${row.node.path || 'no path'}`;
     item.querySelector('.status-chip').textContent = coverageLabel(row.coverage);
-    item.querySelector('.metric-chip').textContent = row.project ? `${row.project.metrics.progress}% - ${row.project.metrics.total_tasks}` : '0% - 0';
+    item.querySelector('.metric-chip').textContent = row.project
+      ? `${row.project.metrics.progress}% - ${row.project.metrics.total_tasks} tasks - ${formatNumber(row.project.metrics.total_estimate_points)} pts${row.project.metrics.completion_memorial_policy_tasks ? ` - ${row.project.metrics.completion_memorial_gpt_attached}/${row.project.metrics.completion_memorial_requested} memorials - ${row.project.metrics.completion_memorial_demo_clips} clips` : ''}`
+      : '0% - 0 tasks - 0 pts';
     const link = item.querySelector('.board-link');
     link.href = row.board_url;
     link.title = `Open ${row.expected_project_id}`;

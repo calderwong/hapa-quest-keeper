@@ -12,6 +12,10 @@ Quest Keeper intentionally exposes read-only `/v1/*` routes without auth on loop
 
 Board summaries replay task status changes from the board event log.
 
+Memorial-aware summaries include task status, done-gate state and clip counts.
+Unauthenticated HTTP responses omit memorial event bodies, media receipts,
+prompts, and attribution details. The underlying board retains its event log.
+
 ## Protected Writes
 
 `POST /v1/audit/ensure-boards` requires:

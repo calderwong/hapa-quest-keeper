@@ -58,7 +58,15 @@ test('ensureBoardsForInventory creates protocol boards for supplied inventory', 
 test('API serves health and consolidated summary', async () => {
   const fixture = await makeFixture();
   await writeProject(fixture, 'hapa-app-demo-node', 'Demo Node Board');
-  await writeEvents(fixture, 'hapa-app-demo-node', [taskCreated('demo-task-1', 'done', 'Create baseline')]);
+  await writeEvents(fixture, 'hapa-app-demo-node', [
+    taskCreated('demo-task-1', 'done', 'Create baseline'),
+    {
+      type: 'task_demo_capture_attached',
+      task_id: 'demo-task-1',
+      payload: { asset: { path: '/private/synthetic-memorial-canary' } },
+      links: ['/private/synthetic-memorial-canary']
+    }
+  ]);
 
   const app = createQuestServer({
     ...fixture.config,
@@ -81,6 +89,15 @@ test('API serves health and consolidated summary', async () => {
     assert.equal(health.service, 'hapa-quest-keeper');
     assert.equal(summary.ok, true);
     assert.equal(summary.rollup.total_tasks, 1);
+    assert.equal(summary.lanes.done[0].completion_memorial.demo_capture.status, 'captured');
+    assert.equal(summary.lanes.done[0].completion_memorial.demo_capture.clip_count, 1);
+    for (const resource of [
+      summary,
+      await fetchJson(`${baseUrl}/v1/projects`),
+      await fetchJson(`${baseUrl}/v1/audit`)
+    ]) {
+      assert.doesNotMatch(JSON.stringify(resource), /synthetic-memorial-canary/);
+    }
   } finally {
     await app.close();
   }
