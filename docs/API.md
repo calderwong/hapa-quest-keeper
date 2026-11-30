@@ -10,6 +10,8 @@ Quest Keeper intentionally exposes read-only `/v1/*` routes without auth on loop
 - `GET /v1/projects`
 - `GET /v1/audit`
 
+Board summaries replay task status changes from the board event log.
+
 ## Protected Writes
 
 `POST /v1/audit/ensure-boards` requires:

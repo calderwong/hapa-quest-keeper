@@ -394,6 +394,7 @@ function deriveProjectState(projectConfig, events) {
       if (Array.isArray(event.payload?.acceptance)) task.acceptance = event.payload.acceptance;
     }
     if (event.type === 'task_moved') task.column = event.payload?.to || event.payload?.column || task.column;
+    if (event.type === 'task_status_changed') task.column = normalizeTaskColumn(event.payload?.status, task.column);
     if (event.type === 'task_assigned') task.owner = event.payload?.owner || event.payload?.to || task.owner;
     if (event.type === 'task_blocked') task.column = 'blocked';
     if (event.type === 'task_unblocked') task.column = event.payload?.nextColumn || 'ready';
@@ -710,4 +711,11 @@ function priority(node) {
   if (status.includes('prototype')) return `1-${node.id}`;
   if (status.includes('discovered')) return `2-${node.id}`;
   return `3-${node.id}`;
+}
+
+function normalizeTaskColumn(value, fallback) {
+  const normalized = String(value || '').trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_');
+  const aliases = { complete: 'done', completed: 'done', active: 'in_progress', started: 'in_progress' };
+  const candidate = aliases[normalized] || normalized;
+  return ['backlog', 'ready', 'in_progress', 'blocked', 'review', 'done'].includes(candidate) ? candidate : fallback;
 }

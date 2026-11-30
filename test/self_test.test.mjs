@@ -170,3 +170,18 @@ async function fetchJson(url, options) {
   assert.equal(response.ok, true);
   return response.json();
 }
+
+test('task_status_changed events update consolidated board columns', async () => {
+  const fixture = await makeFixture();
+  await writeProject(fixture, 'hapa-app-demo-node', 'Demo Node Board');
+  await writeEvents(fixture, 'hapa-app-demo-node', [
+    taskCreated('demo-task-1', 'ready', 'Create baseline'),
+    {
+      type: 'task_status_changed',
+      task_id: 'demo-task-1',
+      payload: { status: 'done' }
+    }
+  ]);
+  const summary = await buildQuestSummary(fixture.config);
+  assert.equal(summary.rollup.done_tasks, 1);
+});
