@@ -1,4 +1,7 @@
 {
+  "id": "hapa-quest-keeper",
+  "name": "Hapa Quest Keeper",
+  "intention": "Consolidated Hapa quest board and Kanban protocol audit node for all local Hapa apps, nodes, and projects.",
   "node_type": "hapa-quest-keeper",
   "display_name": "Hapa Quest Keeper",
   "description": "Consolidated Hapa quest board and Kanban protocol audit node for all local Hapa apps, nodes, and projects.",
