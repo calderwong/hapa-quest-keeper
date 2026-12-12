@@ -1,5 +1,7 @@
 # Hapa Quest Keeper
 
+[Interface coverage and verification](docs/FEATURE_PARITY.md)
+
 Hapa Quest Keeper is the consolidated quest board for local Hapa work. It reads every project registered in the reusable Overwatch Kanban app, audits local Hapa apps/nodes for board coverage, shows app states and board metrics, and links humans and AIs back to each app-specific Kanban board.
 
 ## Hapa Ecosystem Context
