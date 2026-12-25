@@ -18,5 +18,5 @@ This GitHub repository carries a source-only package for `hapa-quest-keeper`.
 
 ## Gates
 
-- Do not push until final publication preflight, gitleaks, owner/visibility, and operator approval gates clear.
+- Code and documentation sync to GitHub with every commit, without a gate. What is listed as excluded above is data and stays. The rule: [Code, documentation and data](https://github.com/calderwong/hapa/blob/main/docs/CODE_DOCS_AND_DATA.md).
 - Keep companion payloads in `hapa-vault`.
