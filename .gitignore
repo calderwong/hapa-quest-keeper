@@ -1,12 +1,16 @@
 .node_token
+.DS_Store
 .env
 .env.*
 !.env.example
 node_modules/
+graphify-out/
 dist/
 build/
 out/
 coverage/
+*.db
+*.sqlite*
 *.log
 *.pid
 artifacts/runtime/

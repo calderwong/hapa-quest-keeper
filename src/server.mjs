@@ -6,6 +6,8 @@ import path from 'node:path';
 import { API_VERSION, DISPLAY_NAME, SERVICE_NAME, loadConfig } from './config.mjs';
 import { buildQuestSummary, discoverHapaNodes, ensureBoardsForInventory, readKanbanProjects } from './quest-core.mjs';
 
+import { createQuestRoutes, QUEST_ENDPOINTS } from './quest-http.mjs';
+
 const PUBLIC_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -17,9 +19,12 @@ const PUBLIC_TYPES = {
 export function createQuestServer(config = loadConfig()) {
   const webDir = path.join(config.repoRoot, 'web');
 
+  const questRoutes = createQuestRoutes(config);
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || `${config.host}:${config.port}`}`);
+
+      if (await questRoutes(req, res, url)) return;
 
       if (req.method === 'GET' && url.pathname === '/health') {
         return sendJson(res, {
@@ -59,7 +64,7 @@ export function createQuestServer(config = loadConfig()) {
         return sendJson(res, await ensureBoardsForInventory(config), 201);
       }
 
-      if (req.method === 'GET') return serveStatic(webDir, url.pathname, res);
+      if (req.method === 'GET') return serveStatic(webDir, url.pathname === '/quests' ? '/quests.html' : url.pathname, res);
 
       sendJson(res, { ok: false, error: 'not_found' }, 404);
     } catch (error) {
@@ -108,7 +113,8 @@ function capabilities(config) {
       apps: 'GET /v1/apps',
       projects: 'GET /v1/projects',
       audit: 'GET /v1/audit',
-      ensure_boards: 'POST /v1/audit/ensure-boards'
+      ensure_boards: 'POST /v1/audit/ensure-boards',
+      ...QUEST_ENDPOINTS
     },
     surfaces: ['UI', 'API', 'CLI', 'DATA', 'DESKTOP', 'TESTS']
   };
@@ -201,7 +207,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const app = createQuestServer(loadConfig());
   app.listen().then(() => {
     console.log(`${SERVICE_NAME} listening at http://${app.config.host}:${app.config.port}`);
-    console.log(`Token: ${app.config.token}`);
   });
 
   const shutdown = async () => {

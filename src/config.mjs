@@ -32,6 +32,7 @@ export function loadConfig() {
     allowQueryToken: envBool('HAPA_QUEST_KEEPER_ALLOW_QUERY_TOKEN', false),
     kanbanRoot: path.resolve(envString('HAPA_QUEST_KEEPER_KANBAN_ROOT', DEFAULT_KANBAN_ROOT)),
     nodeMapPath: path.resolve(envString('HAPA_QUEST_KEEPER_NODE_MAP', DEFAULT_NODE_MAP)),
+    questRoot: path.resolve(envString('HAPA_QUEST_KEEPER_QUEST_ROOT', path.join(process.env.HOME || '', '.hapa-quest-keeper', 'quests'))),
     auditDir: path.join(repoRoot, 'artifacts', 'audit'),
     runtimeFilePath: path.resolve(envString('HAPA_QUEST_KEEPER_RUNTIME_FILE', runtimeDefault))
   };

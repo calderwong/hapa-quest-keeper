@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest Journal · Hapa Quest Keeper</title><link rel="stylesheet" href="/quests.css"><script src="/quests.js" defer></script></head>
+<body><main><header><a href="/">← Quest Keeper overview</a><h1>Quest Journal</h1><p>Track commitments, review evidence, and record awards. Kanban cards stay on their own boards.</p></header>
+<p id="notice" role="status" aria-live="polite">Loading quests…</p>
+<div class="layout"><section><h2>Quests</h2><label>Show<select id="filter"><option value="active">Active quests</option><option value="">All quests</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="in_review">In review</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
+<button type="button" id="refresh">Refresh quests</button><ul id="list"></ul>
+<details id="openSection"><summary>Open a quest</summary>
+<form id="openForm"><label>Quest ID <input name="id" pattern="[a-z0-9][a-z0-9\-]{2,79}" required placeholder="e.g. lumina-cutaway"></label>
+<label>Title <input name="title" maxlength="160" required></label><label>Goal <textarea name="goal" maxlength="2000" required></textarea></label>
+<label>Acceptance criteria <textarea name="acceptance" maxlength="3500" required></textarea></label>
+<label>Source pointer <input name="source" maxlength="1000" required></label><label>Quest Keeper board ID (optional) <input name="boardId"></label>
+<label>Task ID (optional) <input name="taskId"></label><label>Proposed award (optional) <input name="reward" maxlength="160"></label>
+<label>Recorded by <input name="actor" maxlength="100" required></label><button type="submit">Open quest</button></form></details></section>
+<section id="detail" aria-label="Quest details"><p>Select a quest to see its evidence and history.</p></section></div></main></body></html>

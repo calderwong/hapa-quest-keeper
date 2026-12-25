@@ -22,7 +22,8 @@
     "kanban-consolidation",
     "hapa-node-audit",
     "quest-dashboard",
-    "automated-testing"
+    "automated-testing",
+    "quest-journal-v1"
   ],
   "endpoints": {
     "health": "/health",
@@ -31,19 +32,24 @@
     "apps": "/v1/apps",
     "projects": "/v1/projects",
     "audit": "/v1/audit",
-    "ensure_boards": "POST /v1/audit/ensure-boards"
+    "ensure_boards": "POST /v1/audit/ensure-boards",
+    "quest_ui": "/quests",
+    "quests": "GET /v1/quests",
+    "quest": "GET /v1/quests/:id",
+    "quest_event": "POST /v1/quests/:id/events"
   },
   "coordination": {
     "kanban": {
       "project_id": "hapa-quest-keeper",
-      "app_root": "hapa-local://codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban",
-      "event_log": "hapa-local://codex/2026-05-27/can-you-generate-me-some-concept/hapa-overwatch-kanban/data/hapa-quest-keeper/events.ndjson",
+      "app_root": "$HAPA_QUEST_KEEPER_KANBAN_ROOT",
+      "event_log": "$HAPA_QUEST_KEEPER_KANBAN_ROOT/data/hapa-quest-keeper/events.ndjson",
       "state_endpoint": "GET http://127.0.0.1:5181/v1/projects/hapa-quest-keeper/state"
     }
   },
   "docs": {
     "readme": "README.md",
     "agents": "AGENTS.md",
-    "api": "docs/API.md"
+    "api": "docs/API.md",
+    "quest_journal": "docs/QUEST_JOURNAL.md"
   }
 }
