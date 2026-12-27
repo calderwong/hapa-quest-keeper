@@ -1,6 +1,7 @@
 {
   "name": "hapa-quest-keeper",
   "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
   "description": "Consolidated Hapa quest board, app-state, and Kanban protocol audit node.",
